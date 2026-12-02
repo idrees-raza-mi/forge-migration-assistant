@@ -73,6 +73,11 @@ pytest -q                                               # 10 offline tests, no A
 python -m evals.run_eval --answers                      # reproduce the results table
 ```
 
+## Deploy
+
+- **Vercel (serverless, free Hobby plan):** import the repo and set `GEMINI_API_KEY`. [`api/index.py`](api/index.py) is the entry point. On a cold start the first request fetches the docs in parallel and loads vectors from the committed cache (about 10s, 0 embedding calls), then the instance stays warm.
+- **Any Docker host** (Cloud Run, Render, Fly.io): the [`Dockerfile`](Dockerfile) builds the index into the image at build time, with no API key needed, so containers start instantly. [`render.yaml`](render.yaml) is a ready Render blueprint.
+
 ## Project layout
 
 ```

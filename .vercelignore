@@ -1,0 +1,9 @@
+.venv
+.env
+data
+tests
+evals
+docs
+.pytest_cache
+Dockerfile
+render.yaml

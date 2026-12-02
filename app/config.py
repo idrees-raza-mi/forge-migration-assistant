@@ -18,7 +18,9 @@ class Settings:
     chat_model: str = field(default_factory=lambda: os.getenv("CHAT_MODEL", "gemini-3.5-flash,gemini-flash-latest"))
     embed_model: str = field(default_factory=lambda: os.getenv("EMBED_MODEL", "gemini-embedding-001"))
     embed_dims: int = int(os.getenv("EMBED_DIMS", "768"))
-    data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", ROOT / "data")))
+    # Serverless hosts (Vercel) only allow writes under /tmp.
+    data_dir: Path = field(default_factory=lambda: Path(os.getenv(
+        "DATA_DIR", "/tmp/fma-data" if os.getenv("VERCEL") else ROOT / "data")))
     # Embedding cache committed to the repo: vectors keyed by a hash of each chunk's text.
     # Only new or changed doc sections are re-embedded, so restarts cost ~0 API calls.
     cache_dir: Path = ROOT / "index"

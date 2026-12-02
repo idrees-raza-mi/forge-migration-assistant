@@ -52,26 +52,37 @@ class RateLimiter:
 
 def create_app(provider: Provider | None = None, index: Index | None = None) -> FastAPI:
     state: dict = {"assistant": None, "status": "starting"}
+    load_lock = threading.Lock()
 
     def load():
+        """Idempotent and thread-safe. Called at startup on servers, and lazily on the first
+        request on serverless hosts (Vercel), where startup hooks may not run."""
         nonlocal provider, index
-        try:
-            provider = provider or from_settings(settings)
-            if index is None:
-                if not Index.exists(settings.data_dir):
-                    # Fetch the docs and rebuild chunks; vectors come from the committed cache,
-                    # so only sections Atlassian changed since the last build cost an API call.
-                    state["status"] = "building index"
-                    log.info("No index found, building it from sources.txt")
-                    from . import ingest
-                    ingest.run(provider)
-                index = Index.load(settings.data_dir)
-            state["assistant"] = Assistant(provider, index, settings.top_k, settings.min_score)
-            state["status"] = "ready"
-            log.info("Ready: %d chunks", len(index.chunks))
-        except Exception as e:  # keep the server up and report the problem on /api/health
-            state["status"] = f"error: {e}"
-            log.exception("Startup failed")
+        with load_lock:
+            if state["assistant"] is not None:
+                return
+            try:
+                provider = provider or from_settings(settings)
+                if index is None:
+                    if not Index.exists(settings.data_dir):
+                        # Fetch the docs and rebuild chunks; vectors come from the committed cache,
+                        # so only sections Atlassian changed since the last build cost an API call.
+                        state["status"] = "building index"
+                        log.info("No index found, building it from sources.txt")
+                        from . import ingest
+                        ingest.run(provider)
+                    index = Index.load(settings.data_dir)
+                state["assistant"] = Assistant(provider, index, settings.top_k, settings.min_score)
+                state["status"] = "ready"
+                log.info("Ready: %d chunks", len(index.chunks))
+            except Exception as e:  # keep the server up and report the problem on /api/health
+                state["status"] = f"error: {e}"
+                log.exception("Startup failed")
+
+    def assistant() -> Assistant | None:
+        if state["assistant"] is None:
+            load()
+        return state["assistant"]
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -86,14 +97,14 @@ def create_app(provider: Provider | None = None, index: Index | None = None) -> 
 
     @app.get("/api/health")
     def health():
-        a: Assistant | None = state["assistant"]
+        a = assistant()
         return {"status": state["status"],
                 "chunks": len(a.index.chunks) if a else 0,
                 "index": a.index.manifest if a else {}}
 
     @app.post("/api/ask")
     def ask(body: AskIn, request: Request):
-        a: Assistant | None = state["assistant"]
+        a = assistant()
         if a is None:
             raise HTTPException(503, f"Assistant not ready ({state['status']})")
         ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()

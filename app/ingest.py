@@ -143,22 +143,25 @@ def save_index(chunks: list[Chunk], vectors: np.ndarray, model: str, n_pages: in
 
 def fetch_pages(urls: list[str], max_age_hours: float = 24) -> list[tuple[str, str]]:
     """Fetch docs pages, reusing a local cache for up to max_age_hours (polite to Atlassian, faster re-runs)."""
+    from concurrent.futures import ThreadPoolExecutor
+
     cache = settings.data_dir / "cache"
     cache.mkdir(parents=True, exist_ok=True)
-    pages = []
+
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as http:
-        for u in urls:
+        def get(u: str) -> tuple[str, str]:
             f = cache / (hashlib.sha1(u.encode()).hexdigest() + ".html")
             if f.exists() and time.time() - f.stat().st_mtime < max_age_hours * 3600:
-                pages.append((u, f.read_text(encoding="utf-8")))
-                continue
+                return u, f.read_text(encoding="utf-8")
             r = http.get(u)
             r.raise_for_status()
             f.write_text(r.text, encoding="utf-8")
-            pages.append((u, r.text))
             print(f"fetched {u} ({len(r.text) // 1024} KB)")
-            time.sleep(0.5)  # be polite to Atlassian's servers
-    return pages
+            return u, r.text
+
+        # A few parallel requests (polite, and fast enough for a serverless cold start).
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            return list(pool.map(get, urls))   # map keeps sources.txt order
 
 
 def chunk_key(model: str, text: str) -> str:
@@ -175,9 +178,12 @@ def load_cache(cache_dir: Path) -> dict[str, np.ndarray]:
 
 
 def save_cache(cache_dir: Path, keys: list[str], vectors: np.ndarray) -> None:
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    (cache_dir / "keys.json").write_text(json.dumps(keys), encoding="utf-8")
-    np.save(cache_dir / "vectors.npy", vectors.astype(np.float16))   # half precision: plenty for cosine search
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        (cache_dir / "keys.json").write_text(json.dumps(keys), encoding="utf-8")
+        np.save(cache_dir / "vectors.npy", vectors.astype(np.float16))   # half precision: plenty for cosine search
+    except OSError as e:
+        print(f"embedding cache not saved (read-only filesystem?): {e}")
 
 
 def embed_with_cache(provider, chunks: list[Chunk], model_tag: str, cache_dir: Path) -> tuple[np.ndarray, int]:
@@ -195,7 +201,8 @@ def embed_with_cache(provider, chunks: list[Chunk], model_tag: str, cache_dir: P
         for i, v in zip(missing, new_vecs):
             cache[keys[i]] = v
     vectors = np.stack([np.asarray(cache[k], dtype=np.float32) for k in keys])
-    save_cache(cache_dir, keys, vectors)       # also prunes sections that no longer exist
+    if missing or len(cache) != len(keys):
+        save_cache(cache_dir, keys, vectors)   # also prunes sections that no longer exist
     return vectors, len(missing)
 
 
