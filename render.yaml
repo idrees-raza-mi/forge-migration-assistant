@@ -1,0 +1,13 @@
+# One-click deploy on Render (free plan). The Gemini key is entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: forge-migration-assistant
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATA_DIR
+        value: /home/user/data
