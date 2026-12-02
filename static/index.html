@@ -5,198 +5,287 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forge Migration Assistant · Arcvale</title>
 <meta name="description" content="Free tool by Arcvale Apps: ask Connect-to-Forge migration questions and get answers grounded only in Atlassian's public docs, with a link to the exact section.">
-<meta name="theme-color" content="#ff7b00">
+<meta name="theme-color" content="#ff7b00" id="tc">
 <meta property="og:title" content="Forge Migration Assistant · Arcvale">
-<meta property="og:description" content="Cited answers on moving Atlassian apps from Connect to Forge.">
+<meta property="og:description" content="Move to Forge without guessing. Cited answers from Atlassian's migration docs.">
+<script>
+  // Set the theme before first paint: saved choice, else the device setting.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("fma-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FF7B00'/%3E%3Cg transform='translate(32 33) scale(0.62) translate(-32 -30.5)'%3E%3Cpath fill='%23fff' d='M8.31 28.16A24 24 0 0 1 55.69 28.16L32 40Z'/%3E%3Cpath fill='%23fff' d='M8.02 33.01L32 45L55.98 33.01A24 24 0 0 1 8.02 33.01Z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Arcvale brand tokens (from arcvale.app) */
+/* ---------- Arcvale tokens ---------- */
 :root{
-  --logo:#ff7b00;--logo-soft:#ffb673;--logo-on-orange:#ffd7b3;
-  --link:#c2410c;--link-hover:#9a3412;--tint:#fff4ea;--tint-line:#ffe0c4;
-  --ink:#111114;--text:#2b2b30;--muted:#5f5f66;--line:#e8e8ed;--soft:#f6f6f8;--shape:#dcdce2;--shape-2:#ececf0;--bg:#ffffff;
-  --radius-l:28px;--radius-m:14px;--wrap:1180px;--gutter:clamp(16px,4vw,40px);
+  --logo:#ff7b00;--logo-soft:#ffb673;--on-orange:#ffd7b3;--link:#c2410c;--link-hover:#9a3412;--tint:#fff4ea;--tint-line:#ffe0c4;
+  --radius-l:28px;--radius-m:14px;--wrap:1180px;--gutter:clamp(16px,4vw,48px);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+/* Light = "Bold orange" */
+[data-theme="light"]{
+  --page:#ffffff;--ink:#111114;--text:#2b2b30;--muted:#5f5f66;--line:#e8e8ed;--soft:#f6f6f8;--shape:#dcdce2;--shape2:#ececf0;
+  --card-bg:#ffffff;--card-line:#e8e8ed;--card-shadow:0 30px 80px -30px rgba(17,17,20,.28);
+  --code-bg:#f6f6f8;--code-line:#e8e8ed;--code-ink:#111114;
+  --cite-bg:var(--tint);--cite-line:var(--tint-line);--cite-ink:var(--link);
+  --hover-bg:var(--tint);--accent-ink:var(--link);--num:var(--logo);--btn-bg:#111114;--btn-ink:#fff;
+  color-scheme:light;
+}
+/* Dark = "Dark premium" */
+[data-theme="dark"]{
+  --page:#0c0c0f;--ink:#ffffff;--text:#c9c9d1;--muted:#8b8b96;--line:rgba(255,255,255,.08);--soft:rgba(255,255,255,.04);--shape:rgba(255,255,255,.16);--shape2:rgba(255,255,255,.07);
+  --card-bg:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));--card-line:rgba(255,255,255,.09);--card-shadow:0 30px 80px -40px rgba(0,0,0,.8);
+  --code-bg:rgba(255,255,255,.06);--code-line:rgba(255,255,255,.1);--code-ink:#ffd7b3;
+  --cite-bg:rgba(255,123,0,.12);--cite-line:rgba(255,123,0,.35);--cite-ink:#ffb673;
+  --hover-bg:rgba(255,123,0,.08);--accent-ink:#ffb673;--num:#ffb673;--btn-bg:var(--logo);--btn-ink:#111114;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--link);text-underline-offset:3px}
-a:hover{color:var(--link-hover)}
+body{background:var(--page);color:var(--text);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;transition:background-color .35s var(--ease),color .35s var(--ease);overflow-x:hidden}
+a{color:var(--accent-ink);text-underline-offset:3px}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter)}
-.mono{font-family:"Geist Mono",ui-monospace,monospace}
 svg{flex:none}
-
-/* header */
-.site-header{border-bottom:1px solid var(--line);background:rgba(255,255,255,.9);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
-.site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
+.wm{font-size:1.4rem;letter-spacing:-.035em;line-height:1}
+.wm .a{font-weight:600}.wm .v{font-weight:400}
 .lockup{display:flex;align-items:center;gap:9px;text-decoration:none}
 .lockup svg{width:26px;height:26px}
-.wordmark{font-size:1.4rem;letter-spacing:-.035em;line-height:1}
-.wordmark .arc{color:var(--logo);font-weight:600}.wordmark .vale{color:var(--logo-soft);font-weight:400}
-.product{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:-.01em}
-.product:before{content:"";width:1px;height:20px;background:var(--line)}
-.sitenav ul{display:flex;gap:26px;list-style:none;padding:0}
-.sitenav a{color:var(--text);text-decoration:none;font-size:15px}
-.sitenav a:hover{color:var(--ink)}
 
-/* hero */
-.hero{padding:72px 0 8px;position:relative}
-.badge{display:inline-flex;align-items:center;gap:8px;background:var(--tint);border:1px solid var(--tint-line);color:var(--link);font-weight:600;font-size:14px;border-radius:999px;padding:6px 14px}
-.badge i{width:7px;height:7px;border-radius:50%;background:var(--logo)}
-.hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:end;margin-top:22px}
-h1{color:var(--ink);font-weight:600;font-size:clamp(38px,5.6vw,68px);line-height:1.02;letter-spacing:-.045em}
-h1 .o{color:var(--logo)}
-.lead{color:var(--muted);font-size:18px;max-width:440px}
-.lead b{color:var(--ink);font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:44px}
-.stat{padding:18px 20px 18px 0}
-.stat+.stat{padding-left:20px;border-left:1px solid var(--line)}
-.stat b{display:block;color:var(--ink);font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
-.stat span{color:var(--muted);font-size:14px}
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;isolation:isolate}
+[data-theme="light"] .hero{background:var(--logo);color:#fff;padding-bottom:170px}
+[data-theme="dark"] .hero{padding-bottom:56px}
+.hero .arcbg{position:absolute;right:-90px;top:70px;width:600px;height:660px;color:rgba(255,255,255,.12);z-index:-1;pointer-events:none}
+.hero .glow,.hero .gridbg{display:none}
+[data-theme="dark"] .hero .arcbg{display:none}
+[data-theme="dark"] .hero .glow{display:block;position:absolute;left:50%;top:-240px;width:1200px;height:680px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,123,0,.30),rgba(255,123,0,.07) 60%,transparent);z-index:-1;pointer-events:none}
+[data-theme="dark"] .hero .gridbg{display:block;position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:linear-gradient(#000 20%,transparent 85%);mask-image:linear-gradient(#000 20%,transparent 85%);z-index:-1;pointer-events:none}
 
-/* search */
-.ask-box{margin-top:36px}
-.search{display:flex;align-items:flex-end;gap:12px;border:1px solid var(--shape);border-radius:var(--radius-m);padding:10px 10px 10px 18px;background:#fff;transition:border-color .15s,box-shadow .15s}
-.search:focus-within{border-color:var(--logo);box-shadow:0 0 0 4px rgba(255,123,0,.14)}
-.search .ico{width:20px;height:20px;color:var(--muted);margin-bottom:13px}
-textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:17px/1.5 Geist,sans-serif;min-height:46px;max-height:180px;padding:11px 0}
-textarea::placeholder{color:#9a9aa2}
-.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font:600 15px Geist,sans-serif;border:0;cursor:pointer;white-space:nowrap}
-.pill:hover{background:#000;color:#fff}
-.pill:disabled{opacity:.55;cursor:progress}
-.pill svg{width:16px;height:16px}
-.pill-ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
-.pill-ghost:hover{background:var(--ink);color:#fff}
-.hint{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;padding:10px 4px 0}
-kbd{font:500 12px "Geist Mono",monospace;border:1px solid var(--shape);border-bottom-width:2px;border-radius:6px;padding:0 6px;background:var(--soft);color:var(--text)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px}
+[data-theme="dark"] .top{border-bottom:1px solid var(--line)}
+[data-theme="light"] .lockup svg{fill:#fff}[data-theme="light"] .hero .wm .a{color:#fff}[data-theme="light"] .hero .wm .v{color:var(--on-orange)}
+[data-theme="dark"] .lockup svg{fill:var(--logo)}[data-theme="dark"] .wm .a{color:var(--logo)}[data-theme="dark"] .wm .v{color:var(--logo-soft)}
+.nav{display:flex;align-items:center;gap:22px}
+.nav a.l{text-decoration:none;font-size:15px}
+[data-theme="light"] .nav a.l{color:#fff;opacity:.92}
+[data-theme="dark"] .nav a.l{color:var(--muted)}
+.nav a.l:hover{opacity:1;color:var(--ink)}
+[data-theme="light"] .nav a.l:hover{color:#fff;text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;font:600 15px Geist,sans-serif;white-space:nowrap;transition:transform .18s var(--ease),background-color .18s,color .18s,box-shadow .18s,border-color .18s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:16px;height:16px}
+[data-theme="light"] .nav .btn{background:#fff;color:var(--ink)}
+[data-theme="light"] .nav .btn:hover{background:var(--ink);color:#fff}
+[data-theme="dark"] .nav .btn{background:transparent;color:#fff;border:1px solid var(--shape)}
+[data-theme="dark"] .nav .btn:hover{border-color:var(--logo);color:var(--logo-soft)}
+.theme{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:background-color .2s,border-color .2s,transform .3s var(--ease)}
+.theme:hover{transform:rotate(-18deg)}
+.theme svg{width:19px;height:19px}
+[data-theme="light"] .theme{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff}
+[data-theme="dark"] .theme{background:rgba(255,255,255,.05);border:1px solid var(--shape);color:var(--logo-soft)}
+[data-theme="light"] .i-sun{display:none}[data-theme="dark"] .i-moon{display:none}
 
-/* section heads */
-.kicker{color:var(--link);font-weight:600;font-size:14px;letter-spacing:.01em}
-.sec-title{color:var(--ink);font-weight:600;font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;line-height:1.15;margin-top:6px}
+.hero-in{padding-top:76px}
+[data-theme="dark"] .hero-in{padding-top:84px;text-align:center}
+.kicker{font-weight:600;font-size:15px}
+[data-theme="light"] .kicker{color:var(--on-orange)}
+[data-theme="dark"] .kicker{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,123,0,.4);background:rgba(255,123,0,.08);color:var(--logo-soft);border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:500}
+.kicker i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;margin-right:8px;vertical-align:1px}
+[data-theme="dark"] .kicker i{background:var(--logo);margin:0;box-shadow:0 0 10px var(--logo)}
+h1{font-weight:600;letter-spacing:-.055em;line-height:.96;margin:16px 0 22px}
+[data-theme="light"] h1{font-size:clamp(46px,8vw,96px);color:#fff;max-width:960px}
+[data-theme="light"] h1 span{color:var(--on-orange);font-weight:400}
+[data-theme="dark"] h1{font-size:clamp(42px,6.4vw,76px);color:#fff;max-width:900px;margin-left:auto;margin-right:auto;line-height:1.02;letter-spacing:-.05em}
+[data-theme="dark"] h1 span{background:linear-gradient(90deg,var(--logo),var(--logo-soft));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:19px;max-width:580px}
+[data-theme="light"] .sub{opacity:.95}
+[data-theme="dark"] .sub{color:var(--muted);margin:0 auto}
 
-/* questions (Arcvale "features" list style) */
-.questions{margin-top:64px}
-.qlist{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;margin-top:22px;border-top:1px solid var(--line);list-style:none;padding:0}
+.search{position:relative;margin-top:36px;max-width:780px;display:flex;align-items:flex-end;gap:10px;transition:box-shadow .2s,border-color .2s}
+[data-theme="light"] .search{background:#fff;border-radius:30px;padding:8px 8px 8px 24px;box-shadow:0 22px 50px -20px rgba(0,0,0,.4)}
+[data-theme="light"] .search:focus-within{box-shadow:0 22px 50px -20px rgba(0,0,0,.4),0 0 0 4px rgba(255,255,255,.45)}
+[data-theme="dark"] .search{margin-left:auto;margin-right:auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:8px 8px 8px 20px;box-shadow:0 0 0 1px rgba(255,123,0,.22),0 20px 60px -20px rgba(255,123,0,.35)}
+[data-theme="dark"] .search:focus-within{box-shadow:0 0 0 1px rgba(255,123,0,.6),0 20px 60px -16px rgba(255,123,0,.5)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font:17px/1.5 Geist,sans-serif;min-height:46px;max-height:180px;padding:11px 0;text-align:left}
+[data-theme="light"] textarea{color:#111114}[data-theme="light"] textarea::placeholder{color:#8a8a92}
+[data-theme="dark"] textarea{color:#fff}[data-theme="dark"] textarea::placeholder{color:#7d7d89}
+.ask{min-height:46px;background:var(--btn-bg);color:var(--btn-ink)}
+[data-theme="light"] .ask:hover{background:#000}
+[data-theme="dark"] .ask{border-radius:12px}
+[data-theme="dark"] .ask:hover{background:#ff8f26;box-shadow:0 8px 24px -8px rgba(255,123,0,.7)}
+.ask:disabled{opacity:.6;cursor:progress}
+.hint{max-width:780px;display:flex;justify-content:space-between;font-size:13px;padding:10px 6px 0}
+[data-theme="light"] .hint{color:var(--on-orange)}
+[data-theme="dark"] .hint{color:#6f6f7a;margin:0 auto}
+kbd{font:500 11.5px "Geist Mono",monospace;border-radius:6px;padding:0 6px;border:1px solid}
+[data-theme="light"] kbd{border-color:rgba(255,255,255,.5);color:#fff}
+[data-theme="dark"] kbd{border-color:var(--shape);color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+[data-theme="dark"] .chips{justify-content:center}
+.chip{border-radius:999px;padding:7px 15px;font:500 14px Geist,sans-serif;cursor:pointer;background:transparent;transition:background-color .18s,color .18s,border-color .18s}
+[data-theme="light"] .chip{border:1px solid rgba(255,255,255,.6);color:#fff}
+[data-theme="light"] .chip:hover{background:#fff;color:var(--ink)}
+[data-theme="dark"] .chip{border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.03)}
+[data-theme="dark"] .chip:hover{border-color:rgba(255,123,0,.55);color:var(--logo-soft)}
+
+/* ---------- stage (overlaps the hero in light mode) ---------- */
+.stage{position:relative;z-index:2}
+[data-theme="light"] .stage{margin-top:-110px}
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--radius-l);box-shadow:var(--card-shadow);overflow:hidden}
+[data-theme="dark"] .card{backdrop-filter:blur(10px)}
+.panel-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:26px 32px 0}
+.panel-title h2{color:var(--ink);font-size:22px;font-weight:600;letter-spacing:-.025em}
+.panel-title span{color:var(--muted);font-size:14px}
+.qlist{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;list-style:none;padding:10px 32px 18px}
 .qlist li{border-bottom:1px solid var(--line)}
-.qlist button{display:grid;grid-template-columns:28px 1fr 18px;gap:2px 14px;align-items:start;width:100%;text-align:left;background:none;border:0;padding:18px 0;cursor:pointer;font:inherit;color:inherit}
-.qlist .qi{width:22px;height:22px;color:var(--link);margin-top:2px;grid-row:span 2}
-.qlist h3{color:var(--ink);font-size:16.5px;font-weight:600;letter-spacing:-.01em;line-height:1.4}
-.qlist p{color:var(--muted);font-size:14.5px;grid-column:2}
-.qlist .go{width:18px;height:18px;color:var(--shape);margin-top:3px;grid-row:span 2;grid-column:3;transition:transform .15s,color .15s}
-.qlist button:hover h3{color:var(--link)}
-.qlist button:hover .go{color:var(--logo);transform:translateX(3px)}
-.recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;color:var(--muted);font-size:14px}
+.qlist li:nth-last-child(-n+2){border-bottom:0}
+.qlist button{display:grid;grid-template-columns:26px 1fr 18px;gap:2px 14px;width:100%;text-align:left;background:none;border:0;padding:16px 0;cursor:pointer;font:inherit;color:inherit}
+.qlist .qi{width:22px;height:22px;color:var(--logo);margin-top:2px;grid-row:span 2}
+.qlist h3{color:var(--ink);font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.4;transition:color .18s}
+.qlist p{color:var(--muted);font-size:14px;grid-column:2}
+.qlist .go{width:18px;height:18px;color:var(--shape);margin-top:3px;grid-row:span 2;grid-column:3;transition:transform .2s var(--ease),color .2s}
+.qlist button:hover h3{color:var(--accent-ink)}
+.qlist button:hover .go{color:var(--logo);transform:translateX(4px)}
+.recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 32px 24px;color:var(--muted);font-size:14px}
+.recent:empty{display:none}
 .recent button{border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:999px;padding:5px 13px;font:500 13.5px Geist,sans-serif;cursor:pointer}
-.recent button:hover{border-color:var(--logo-soft);background:var(--tint);color:var(--link)}
+.recent button:hover{border-color:var(--logo-soft);color:var(--accent-ink)}
 
 /* results */
-#results{display:none;margin-top:48px;scroll-margin-top:90px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
-.card{border:1px solid var(--line);border-radius:var(--radius-l);background:#fff;overflow:hidden}
-.qhead{display:flex;gap:14px;align-items:flex-start;padding:22px 28px;background:var(--soft);border-bottom:1px solid var(--line)}
-.qhead .mark{width:28px;height:28px;flex:none}
-.qtext{color:var(--ink);font-weight:600;font-size:18px;letter-spacing:-.015em;line-height:1.4;padding-top:1px}
-.abody{padding:24px 28px 10px}
-.answer{color:var(--text);font-size:16px}
-.answer h3{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.01em;margin:22px 0 8px}
+#results{display:none;scroll-margin-top:24px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.qhead{display:flex;gap:14px;align-items:flex-start;padding:24px 30px 0}
+.qhead .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--logo);margin-top:9px}
+[data-theme="dark"] .qhead .dot{box-shadow:0 0 12px var(--logo)}
+.qtext{color:var(--ink);font-weight:600;font-size:21px;letter-spacing:-.02em;line-height:1.35}
+.abody{padding:16px 30px 8px}
+.answer{font-size:16px;color:var(--text)}
+.answer h3{color:var(--ink);font-size:17px;font-weight:600;margin:20px 0 8px;letter-spacing:-.01em}
 .answer h3:first-child{margin-top:0}
 .answer p{margin:0 0 12px}
 .answer ul,.answer ol{margin:0 0 14px;padding-left:22px}
-.answer li{margin:5px 0;padding-left:2px}
+.answer li{margin:6px 0;padding-left:2px}
 .answer li::marker{color:var(--logo);font-weight:600}
 .answer b{color:var(--ink);font-weight:600}
-.answer code{font:500 13.5px "Geist Mono",monospace;background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:var(--ink)}
-.answer pre{background:var(--soft);border:1px solid var(--line);padding:14px;border-radius:var(--radius-m);overflow:auto}
+code{font:500 13.5px "Geist Mono",monospace;background:var(--code-bg);border:1px solid var(--code-line);color:var(--code-ink);padding:1px 6px;border-radius:6px}
+.answer pre{background:var(--code-bg);border:1px solid var(--code-line);padding:14px;border-radius:var(--radius-m);overflow:auto}
 .answer pre code{border:0;padding:0;background:none}
-.cite{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin:0 1px;border-radius:6px;background:var(--tint);border:1px solid var(--tint-line);color:var(--link);font:600 11px Geist,sans-serif;text-decoration:none;vertical-align:2px;transition:.12s}
+.cite{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin:0 1px;border-radius:6px;background:var(--cite-bg);border:1px solid var(--cite-line);color:var(--cite-ink);font:600 11px Geist,sans-serif;text-decoration:none;vertical-align:2px;transition:.15s}
 .cite:hover,.cite.on{background:var(--logo);border-color:var(--logo);color:#fff}
-.afoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 28px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
-.ok{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600}
-.ok svg{width:16px;height:16px;color:var(--logo)}
+[data-theme="dark"] .cite:hover,[data-theme="dark"] .cite.on{color:#111114}
+.afoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 30px 0;padding:14px 0 20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.pillm{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.pillm svg{width:14px;height:14px;color:var(--logo)}
 .tools{margin-left:auto;display:flex;gap:8px}
-.tbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);font:600 13.5px Geist,sans-serif;cursor:pointer}
-.tbtn:hover{border-color:var(--ink);color:var(--ink)}
+.tbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font:600 13.5px Geist,sans-serif;cursor:pointer;transition:border-color .18s,color .18s}
+.tbtn:hover{border-color:var(--logo);color:var(--accent-ink)}
 .tbtn svg{width:15px;height:15px}
-.notfound{display:flex;gap:12px;background:var(--tint);border:1px solid var(--tint-line);color:var(--link-hover);border-radius:var(--radius-m);padding:16px 18px;margin-bottom:14px}
+.notfound{display:flex;gap:12px;background:var(--cite-bg);border:1px solid var(--cite-line);color:var(--accent-ink);border-radius:var(--radius-m);padding:16px 18px;margin-bottom:14px}
 .notfound svg{width:20px;height:20px;margin-top:2px}
-.side{position:sticky;top:92px}
+.side{position:sticky;top:20px}
 .side .card{padding:20px}
 .side h4{display:flex;justify-content:space-between;color:var(--ink);font-size:15px;font-weight:600;margin-bottom:12px}
 .side h4 span{color:var(--muted);font-weight:400}
-.src{display:block;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius-m);padding:12px 14px;margin-top:10px;color:inherit;transition:.12s}
+.src{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:var(--radius-m);padding:12px 14px;margin-top:10px;transition:border-color .18s,background-color .18s,transform .18s var(--ease)}
 .src:first-of-type{margin-top:0}
-.src:hover,.src.on{border-color:var(--logo);background:var(--tint);color:inherit}
-.src .top{display:flex;gap:10px;align-items:flex-start}
+.src:hover,.src.on{border-color:var(--logo);background:var(--hover-bg);color:inherit}
+.src.on{transform:translateX(-3px)}
+.src .t{display:flex;gap:10px;align-items:flex-start}
 .n{flex:none;width:22px;height:22px;border-radius:7px;background:var(--logo);color:#fff;font:600 11.5px Geist,sans-serif;display:grid;place-items:center;margin-top:1px}
-.src.dim .n{background:var(--shape-2);color:var(--muted)}
+[data-theme="dark"] .n{color:#111114}
+.src.dim .n{background:var(--shape2);color:var(--muted)}
 .src .sec{color:var(--ink);font-weight:600;font-size:14.5px;line-height:1.35}
 .src .page{color:var(--muted);font-size:13px;margin:3px 0 9px 32px;line-height:1.4}
-.bar{margin-left:32px;height:4px;border-radius:4px;background:var(--shape-2);overflow:hidden}
+.bar{margin-left:32px;height:4px;border-radius:4px;background:var(--shape2);overflow:hidden}
 .bar b{display:block;height:100%;background:linear-gradient(90deg,var(--logo),var(--logo-soft))}
 .more{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-/* loading */
-.steps{padding:24px 28px}
+.steps{padding:18px 30px 26px}
 .step{display:flex;align-items:center;gap:12px;color:var(--muted);padding:7px 0}
-.step .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--shape);display:grid;place-items:center;flex:none}
+.step .d{width:20px;height:20px;border-radius:50%;border:2px solid var(--shape);display:grid;place-items:center;flex:none}
 .step.active{color:var(--ink);font-weight:500}
-.step.active .dot{border-color:var(--logo);border-right-color:transparent;animation:spin .8s linear infinite}
-.step.done{color:var(--text)}
-.step.done .dot{border-color:var(--logo);background:var(--logo)}
-.step.done .dot:after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.step.active .d{border-color:var(--logo);border-right-color:transparent;animation:spin .8s linear infinite}
+.step.done .d{border-color:var(--logo);background:var(--logo)}
+.step.done .d:after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 @keyframes spin{to{transform:rotate(360deg)}}
-.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--soft),var(--shape-2),var(--soft));background-size:200% 100%;animation:sh 1.2s infinite;margin:11px 0}
+.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--soft),var(--shape2),var(--soft));background-size:200% 100%;animation:sh 1.2s infinite;margin:11px 0}
 @keyframes sh{to{background-position:-200% 0}}
-.err{padding:20px 28px;color:var(--link-hover)}
+.err{padding:18px 30px 26px;color:var(--accent-ink)}
 
-/* how it works */
-.how{margin-top:96px;padding-top:56px;border-top:1px solid var(--line)}
-.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:28px;border-top:1px solid var(--line)}
+/* ---------- stats / how / cta / footer ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:64px;border-top:1px solid var(--line)}
+.stat{padding:20px 20px 4px 0}
+.stat+.stat{padding-left:20px;border-left:1px solid var(--line)}
+.stat b{display:block;font-size:42px;font-weight:600;letter-spacing:-.045em;line-height:1.1;color:var(--logo)}
+[data-theme="dark"] .stat b{background:linear-gradient(90deg,var(--logo),var(--logo-soft));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{color:var(--muted);font-size:14.5px}
+.how{margin-top:96px}
+.eyebrow{color:var(--accent-ink);font-weight:600;font-size:14px}
+.how h2,.cta h2{color:var(--ink);font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.how h2{font-size:clamp(26px,3.4vw,36px);margin-top:6px}
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);margin-top:28px;border-top:1px solid var(--line)}
 .how-grid div{padding:22px 22px 6px 0}
 .how-grid div+div{padding-left:22px;border-left:1px solid var(--line)}
-.how-grid .num{font:500 13px "Geist Mono",monospace;color:var(--logo)}
-.how-grid h3{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.01em;margin:6px 0 6px}
+.how-grid .num{font:500 13px "Geist Mono",monospace;color:var(--num)}
+.how-grid h3{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.01em;margin:6px 0}
 .how-grid p{color:var(--muted);font-size:14.5px}
 .tech{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
 .tech span{font:500 13px "Geist Mono",monospace;color:var(--text);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
-
-/* CTA: Arcvale orange block */
-.cta{position:relative;overflow:hidden;margin-top:72px;background:var(--logo);color:#fff;border-radius:var(--radius-l);padding:48px clamp(24px,5vw,56px);display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center}
-.cta .bg{position:absolute;right:-60px;bottom:-90px;width:380px;height:420px;color:rgba(255,255,255,.13)}
-.cta .k{color:var(--logo-on-orange);font-weight:600;font-size:14px}
-.cta h2{position:relative;font-size:clamp(26px,3.4vw,38px);font-weight:600;letter-spacing:-.035em;line-height:1.1;margin:8px 0 12px}
-.cta p{position:relative;color:#fff;opacity:.92;max-width:520px}
-.cta .btns{position:relative;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.cta .pill{background:#fff;color:var(--ink)}
-.cta .pill:hover{background:var(--ink);color:#fff}
-.cta .pill-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.75)}
-.cta .pill-ghost:hover{background:#fff;color:var(--ink)}
-
-footer{margin-top:72px;border-top:1px solid var(--line)}
+.cta{position:relative;overflow:hidden;isolation:isolate;margin-top:80px;border-radius:var(--radius-l);padding:52px clamp(24px,5vw,60px);display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center}
+[data-theme="light"] .cta{background:var(--logo);color:#fff}
+[data-theme="dark"] .cta{background:radial-gradient(600px 260px at 85% 120%,rgba(255,123,0,.35),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,123,0,.35)}
+.cta .arcbg{position:absolute;right:-60px;bottom:-100px;width:380px;height:420px;z-index:-1;pointer-events:none}
+[data-theme="light"] .cta .arcbg{color:rgba(255,255,255,.13)}
+[data-theme="dark"] .cta .arcbg{color:rgba(255,123,0,.10)}
+.cta .k{font-weight:600;font-size:14px}
+[data-theme="light"] .cta .k{color:var(--on-orange)}[data-theme="dark"] .cta .k{color:var(--logo-soft)}
+.cta h2{font-size:clamp(26px,3.4vw,40px);margin:8px 0 12px}
+[data-theme="light"] .cta h2{color:#fff}
+.cta p{max-width:520px}
+[data-theme="light"] .cta p{color:#fff;opacity:.94}
+.cta .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+[data-theme="light"] .cta .btn.p{background:#fff;color:var(--ink)}[data-theme="light"] .cta .btn.p:hover{background:var(--ink);color:#fff}
+[data-theme="light"] .cta .btn.g{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.75)}[data-theme="light"] .cta .btn.g:hover{background:#fff;color:var(--ink)}
+[data-theme="dark"] .cta .btn.p{background:var(--logo);color:#111114}[data-theme="dark"] .cta .btn.p:hover{background:#ff8f26}
+[data-theme="dark"] .cta .btn.g{background:transparent;color:#fff;border:1px solid var(--shape)}[data-theme="dark"] .cta .btn.g:hover{border-color:var(--logo);color:var(--logo-soft)}
+footer{margin-top:80px;border-top:1px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center;padding-top:26px;padding-bottom:36px;color:var(--muted);font-size:14px}
-footer .lockup svg{width:20px;height:20px}
-footer .wordmark{font-size:1.1rem}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;transition:.2s;pointer-events:none;z-index:50}
+footer .lockup svg,[data-theme] footer .lockup svg{width:20px;height:20px;fill:var(--logo)}
+footer .wm{font-size:1.1rem}footer .wm .a{color:var(--logo)}footer .wm .v{color:var(--logo-soft)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--page);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;transition:.2s;pointer-events:none;z-index:50}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* motion: calm and quick */
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.hero>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
-.hero>*:nth-child(2){animation-delay:.06s}.hero>*:nth-child(3){animation-delay:.12s}.hero>*:nth-child(4){animation-delay:.18s}
-.in{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
-.answer>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
-.answer>*:nth-child(2){animation-delay:.05s}.answer>*:nth-child(3){animation-delay:.1s}.answer>*:nth-child(4){animation-delay:.15s}.answer>*:nth-child(n+5){animation-delay:.2s}
-.side .src{animation:rise .4s cubic-bezier(.2,.7,.2,1) both}
-.side .src:nth-of-type(2){animation-delay:.06s}.side .src:nth-of-type(3){animation-delay:.12s}.side .src:nth-of-type(n+4){animation-delay:.18s}
-.qlist button,.pill,.tbtn,.src,.cite,.recent button{transition:color .18s,background-color .18s,border-color .18s,transform .18s,box-shadow .18s}
-.pill:active,.tbtn:active{transform:scale(.97)}
-.card{box-shadow:0 1px 2px rgba(17,17,20,.04),0 12px 32px -12px rgba(17,17,20,.10)}
+/* ---------- motion ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hero-in>*{animation:rise .7s var(--ease) both}
+.hero-in>*:nth-child(2){animation-delay:.06s}.hero-in>*:nth-child(3){animation-delay:.12s}.hero-in>*:nth-child(4){animation-delay:.18s}.hero-in>*:nth-child(n+5){animation-delay:.24s}
+.stage>.card,.in{animation:rise .55s var(--ease) both}
+.answer>*{animation:rise .45s var(--ease) both}
+.answer>*:nth-child(2){animation-delay:.05s}.answer>*:nth-child(3){animation-delay:.1s}.answer>*:nth-child(n+4){animation-delay:.15s}
+.side .src{animation:rise .4s var(--ease) both}
+.side .src:nth-of-type(2){animation-delay:.06s}.side .src:nth-of-type(n+3){animation-delay:.12s}
+.theme-anim *,.theme-anim *:before,.theme-anim *:after{transition:background-color .35s var(--ease),color .35s var(--ease),border-color .35s var(--ease)!important}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media (max-width:980px){.hero-grid,.layout,.cta{grid-template-columns:1fr}.side{position:static}.cta .btns{justify-content:flex-start}.how-grid{grid-template-columns:1fr 1fr}.how-grid div:nth-child(3){padding-left:0;border-left:0}.how-grid div:nth-child(n+3){border-top:1px solid var(--line)}}
-@media (max-width:720px){.sitenav{display:none}.qlist{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){padding-left:0;border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.hero{padding-top:44px}.hint span:first-child{visibility:hidden}.qhead,.abody,.afoot,.steps{padding-left:18px;padding-right:18px}.how-grid{grid-template-columns:1fr}.how-grid div,.how-grid div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}.search .ico{display:none}.search{padding-left:14px}.pill .lbl{display:none}.pill{padding:0 16px}.product{font-size:14px}}
-@media (max-width:420px){.product{display:none}}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){.layout,.cta{grid-template-columns:1fr}.side{position:static}.cta .btns{justify-content:flex-start}.how-grid{grid-template-columns:1fr 1fr}.how-grid div:nth-child(3){padding-left:0;border-left:0}.how-grid div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media (max-width:760px){
+  .nav a.l{display:none}.nav{gap:10px}
+  .qlist{grid-template-columns:1fr;padding:6px 20px 12px}.qlist li:nth-last-child(2){border-bottom:1px solid var(--line)}
+  .panel-title,.recent{padding-left:20px;padding-right:20px}.panel-title span{display:none}
+  .qhead,.abody,.steps,.err{padding-left:20px;padding-right:20px}.afoot{margin-left:20px;margin-right:20px}
+  .stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){padding-left:0;border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.stat b{font-size:32px}
+  .how-grid{grid-template-columns:1fr}.how-grid div,.how-grid div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
+  .hint span:first-child{visibility:hidden}.ask .lbl{display:none}.ask{padding:0 16px}
+  [data-theme="light"] .hero{padding-bottom:140px}[data-theme="light"] .stage{margin-top:-90px}
+  .hero-in{padding-top:40px}[data-theme="dark"] .hero-in{padding-top:48px}
+  .sub{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -204,61 +293,64 @@ footer .wordmark{font-size:1.1rem}
   <symbol id="arc" viewBox="6 2 52 57.5"><path d="M8.31 28.16A24 24 0 0 1 55.69 28.16L32 40Z"/><path d="M8.02 33.01L32 45L55.98 33.01A24 24 0 0 1 8.02 33.01Z"/></symbol>
 </svg>
 
-<header class="site-header">
+<section class="hero">
+  <svg class="arcbg" fill="currentColor" aria-hidden="true"><use href="#arc"/></svg>
+  <div class="glow"></div><div class="gridbg"></div>
   <div class="wrap">
-    <div style="display:flex;align-items:center;gap:14px">
-      <a class="lockup" href="https://arcvale.app" aria-label="Arcvale Apps, home"><svg fill="#FF7B00"><use href="#arc"/></svg><span class="wordmark"><span class="arc">arc</span><span class="vale">vale</span></span></a>
-      <a class="product" href="/" id="home" style="text-decoration:none"><span>Forge Migration Assistant</span></a>
+    <header class="top">
+      <a class="lockup" href="https://arcvale.app" aria-label="Arcvale Apps, home"><svg><use href="#arc"/></svg><span class="wm"><span class="a">arc</span><span class="v">vale</span></span></a>
+      <nav class="nav" aria-label="Site">
+        <a class="l" href="#how">How it works</a>
+        <a class="l" href="https://github.com/idrees-raza-mi/forge-migration-assistant" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="https://arcvale.app/forge-migration" target="_blank" rel="noopener">Migration service</a>
+        <button class="theme" id="theme" type="button" aria-label="Switch to dark mode" title="Switch theme">
+          <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <div class="hero-in">
+      <p class="kicker"><i></i>Forge Migration Assistant</p>
+      <h1>Move to Forge. <span>Without guessing.</span></h1>
+      <p class="sub">Cited answers from Atlassian's own migration docs, down to the exact section.</p>
+      <div>
+        <form class="search" id="f">
+          <textarea id="q" rows="1" maxlength="500" placeholder="Ask a migration question, e.g. how do I keep issue field data?" required></textarea>
+          <button class="btn ask" id="b" type="submit"><span class="lbl">Ask</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <div class="hint"><span><kbd>Enter</kbd> to ask &nbsp;·&nbsp; <kbd>Shift</kbd> + <kbd>Enter</kbd> new line</span><span id="count">0 / 500</span></div>
+      </div>
+      <div class="chips" id="chips"></div>
     </div>
-    <nav class="sitenav" aria-label="Site"><ul>
-      <li><a href="#how">How it works</a></li>
-      <li><a href="https://arcvale.app/forge-migration" target="_blank" rel="noopener">Migration service</a></li>
-      <li><a href="https://github.com/idrees-raza-mi/forge-migration-assistant" target="_blank" rel="noopener">GitHub</a></li>
-    </ul></nav>
   </div>
-</header>
+</section>
 
 <main class="wrap">
-  <section class="hero">
-    <span class="badge"><i></i>Connect end of support is coming. Plan your move.</span>
-    <div class="hero-grid">
-      <h1>Connect to <span class="o">Forge</span>, answered properly.</h1>
-      <p class="lead">Ask any migration question in plain English. Answers come <b>only from Atlassian's public docs</b>, and every claim links to the exact section it came from.</p>
+  <section class="stage" id="stage">
+    <div class="card" id="suggest">
+      <div class="panel-title"><h2>Questions vendors ask most</h2><span>Answers grounded in 33 Atlassian pages</span></div>
+      <ul class="qlist" id="grid"></ul>
+      <div class="recent" id="recent"></div>
     </div>
-    <div class="stats">
-      <div class="stat"><b id="s-pages">33</b><span>Atlassian doc pages</span></div>
-      <div class="stat"><b id="s-chunks">278</b><span>sections indexed</span></div>
-      <div class="stat"><b>95%</b><span>retrieval hit rate</span></div>
-      <div class="stat"><b id="s-date">Dec 2026</b><span>docs last indexed</span></div>
-    </div>
-
-    <div class="ask-box">
-      <form class="search" id="f">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <textarea id="q" rows="1" maxlength="500" placeholder="e.g. How do I keep issue field data when moving to Forge?" required></textarea>
-        <button class="pill" id="b" type="submit"><span class="lbl">Ask</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      </form>
-      <div class="hint"><span><kbd>Enter</kbd> to ask &nbsp;·&nbsp; <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span><span id="count">0 / 500</span></div>
+    <div id="results">
+      <div class="layout">
+        <div class="card" id="main"></div>
+        <aside class="side" id="side"></aside>
+      </div>
     </div>
   </section>
 
-  <section class="questions" id="suggest">
-    <p class="kicker">Start here</p>
-    <h2 class="sec-title">Questions vendors ask most</h2>
-    <ul class="qlist" id="grid"></ul>
-    <div class="recent" id="recent"></div>
-  </section>
-
-  <section id="results">
-    <div class="layout">
-      <div class="card" id="main"></div>
-      <aside class="side" id="side"></aside>
-    </div>
+  <section class="stats">
+    <div class="stat"><b id="s-pages">33</b><span>Atlassian doc pages</span></div>
+    <div class="stat"><b id="s-chunks">278</b><span>sections indexed</span></div>
+    <div class="stat"><b>95%</b><span>retrieval hit rate</span></div>
+    <div class="stat"><b>0</b><span>answers without a source</span></div>
   </section>
 
   <section class="how" id="how">
-    <p class="kicker">How it works</p>
-    <h2 class="sec-title">Grounded in the docs. Measured, not guessed.</h2>
+    <p class="eyebrow">How it works</p>
+    <h2>Grounded in the docs. Measured, not guessed.</h2>
     <div class="how-grid">
       <div><span class="num">01</span><h3>Indexes the docs</h3><p>33 official Atlassian migration pages, split into 278 sections that each keep a deep link to their heading.</p></div>
       <div><span class="num">02</span><h3>Hybrid search</h3><p>Questions are matched by meaning (embeddings) and by exact terms (BM25), merged with rank fusion.</p></div>
@@ -269,21 +361,21 @@ footer .wordmark{font-size:1.1rem}
   </section>
 
   <section class="cta">
-    <svg class="bg" fill="currentColor" aria-hidden="true"><use href="#arc"/></svg>
+    <svg class="arcbg" fill="currentColor" aria-hidden="true"><use href="#arc"/></svg>
     <div>
       <p class="k">Arcvale Apps</p>
       <h2>Rather not migrate it yourself?</h2>
       <p>Arcvale moves Connect apps to Forge: module by module, with your data and customers kept safe through the switch.</p>
     </div>
     <div class="btns">
-      <a class="pill" href="https://arcvale.app/forge-migration" target="_blank" rel="noopener">See the migration service</a>
-      <a class="pill pill-ghost" href="https://github.com/idrees-raza-mi/forge-migration-assistant" target="_blank" rel="noopener">View the code</a>
+      <a class="btn p" href="https://arcvale.app/forge-migration" target="_blank" rel="noopener">See the migration service</a>
+      <a class="btn g" href="https://github.com/idrees-raza-mi/forge-migration-assistant" target="_blank" rel="noopener">View the code</a>
     </div>
   </section>
 </main>
 
 <footer><div class="wrap">
-  <a class="lockup" href="https://arcvale.app" aria-label="Arcvale Apps"><svg fill="#FF7B00"><use href="#arc"/></svg><span class="wordmark"><span class="arc">arc</span><span class="vale">vale</span></span></a>
+  <a class="lockup" href="https://arcvale.app" aria-label="Arcvale Apps"><svg><use href="#arc"/></svg><span class="wm"><span class="a">arc</span><span class="v">vale</span></span></a>
   <span>Unofficial tool, not affiliated with Atlassian. Always confirm details in the linked docs.</span>
   <span><a href="https://arcvale.app/privacy" target="_blank" rel="noopener">Privacy</a> &nbsp;·&nbsp; <a href="https://arcvale.app/support" target="_blank" rel="noopener">Support</a></span>
 </div></footer>
@@ -292,7 +384,7 @@ footer .wordmark{font-size:1.1rem}
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const I = (d) => `<svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = d => `<svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICONS = {
   jira: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5"/>',
   gaps: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
@@ -310,11 +402,25 @@ const EXAMPLES = [
   ["users", "What do customers see when an app moves to Forge?", "Admin consent and in-product messages"],
   ["macro", "How do I move a Confluence macro from Connect to Forge?", "Macros, custom content and page modules"],
 ];
+const CHIPS = [["Modules not in Forge yet", 1], ["clientKey mapping", 2], ["Forge Remote", 3], ["What customers see", 4]];
+
+/* theme switch */
+function setTheme(t, save) {
+  document.documentElement.classList.add("theme-anim");
+  document.documentElement.dataset.theme = t;
+  $("tc").content = t === "dark" ? "#0c0c0f" : "#ff7b00";
+  $("theme").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  if (save) { try { localStorage.setItem("fma-theme", t); } catch {} }
+  setTimeout(() => document.documentElement.classList.remove("theme-anim"), 400);
+}
+$("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true));
+setTheme(document.documentElement.dataset.theme, false);
+
+/* recent questions (per-browser convenience only) */
 const STORE = "fma-recent";
 const getRecent = () => { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch { return []; } };
 const addRecent = q => { try { localStorage.setItem(STORE, JSON.stringify([q, ...getRecent().filter(x => x !== q)].slice(0, 4))); } catch {} };
 const toast = m => { const t = $("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1600); };
-const MARK = '<svg class="mark" fill="#FF7B00"><use href="#arc"/></svg>';
 
 function md(text, byN) {
   let h = esc(text);
@@ -340,20 +446,23 @@ function md(text, byN) {
 }
 
 const sourceCard = (s, max) => `<a class="src ${s.cited ? "" : "dim"}" data-n="${s.n}" href="${esc(s.url)}" target="_blank" rel="noopener">
-  <div class="top"><span class="n">${s.n}</span><span class="sec">${esc(s.section)}</span></div>
+  <div class="t"><span class="n">${s.n}</span><span class="sec">${esc(s.section)}</span></div>
   <div class="page">${esc(s.title)}</div><div class="bar" title="relevance ${s.score}"><b style="width:${Math.max(8, Math.round(100 * s.score / max))}%"></b></div></a>`;
+const qhead = q => `<div class="qhead"><span class="dot"></span><div class="qtext">${esc(q)}</div></div>`;
 
-function renderLoading(q) {
+function showResults() {
   $("suggest").style.display = "none";
   $("results").style.display = "block";
   $("results").classList.remove("in"); void $("results").offsetWidth; $("results").classList.add("in");
-  $("main").innerHTML = `<div class="qhead">${MARK}<div class="qtext">${esc(q)}</div></div>
-    <div class="steps">
-      <div class="step active" id="st1"><span class="dot"></span>Searching ${$("s-chunks").textContent} doc sections</div>
-      <div class="step" id="st2"><span class="dot"></span>Reading the most relevant sections</div>
-      <div class="step" id="st3"><span class="dot"></span>Writing a cited answer</div>
-      <div class="skel" style="width:92%;margin-top:20px"></div><div class="skel" style="width:76%"></div><div class="skel" style="width:84%"></div>
-    </div>`;
+}
+
+function renderLoading(q) {
+  showResults();
+  $("main").innerHTML = qhead(q) + `<div class="steps">
+      <div class="step active" id="st1"><span class="d"></span>Searching ${$("s-chunks").textContent} doc sections</div>
+      <div class="step" id="st2"><span class="d"></span>Reading the most relevant sections</div>
+      <div class="step" id="st3"><span class="d"></span>Writing a cited answer</div>
+      <div class="skel" style="width:92%;margin-top:20px"></div><div class="skel" style="width:76%"></div><div class="skel" style="width:84%"></div></div>`;
   $("side").innerHTML = `<div class="card"><h4>Sources</h4><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel"></div></div>`;
   const t1 = setTimeout(() => { $("st1")?.classList.replace("active", "done"); $("st2")?.classList.add("active"); }, 900);
   const t2 = setTimeout(() => { $("st2")?.classList.replace("active", "done"); $("st3")?.classList.add("active"); }, 2000);
@@ -366,11 +475,10 @@ function render(q, r) {
   const max = Math.max(...r.sources.map(s => s.score), 0.01);
   const body = r.found ? `<div class="answer" id="ans">${md(r.answer, byN)}</div>`
     : `<div class="notfound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div><b>Not covered by the migration docs.</b><br>${esc(r.answer)}</div></div>`;
-  $("main").innerHTML = `<div class="qhead">${MARK}<div class="qtext">${esc(q)}</div></div>
-    <div class="abody">${body}</div>
+  $("main").innerHTML = qhead(q) + `<div class="abody">${body}</div>
     <div class="afoot">
-      ${r.found ? `<span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>Grounded in ${cited.length} source${cited.length === 1 ? "" : "s"}</span>` : `<span>No confident match</span>`}
-      <span>· ${(r.ms / 1000).toFixed(1)}s</span>
+      ${r.found ? `<span class="pillm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>${cited.length} source${cited.length === 1 ? "" : "s"} cited</span>` : `<span class="pillm">No confident match</span>`}
+      <span class="pillm">${(r.ms / 1000).toFixed(1)}s</span>
       <div class="tools">
         ${r.found ? `<button class="tbtn" id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>` : ""}
         <button class="tbtn" id="again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New question</button>
@@ -392,14 +500,18 @@ function render(q, r) {
   $("again").addEventListener("click", reset);
 }
 
-function reset() { $("results").style.display = "none"; $("suggest").style.display = ""; $("q").value = ""; updateCount(); autosize(); window.scrollTo({top: 0, behavior: "smooth"}); $("q").focus(); }
+function reset() {
+  $("results").style.display = "none"; $("suggest").style.display = "";
+  $("q").value = ""; updateCount(); autosize(); renderRecent();
+  window.scrollTo({top: 0, behavior: "smooth"}); $("q").focus();
+}
 
 async function ask(q) {
   q = q.trim(); if (q.length < 3) return;
   $("q").value = q; updateCount(); autosize();
   $("b").disabled = true; addRecent(q);
   const stop = renderLoading(q);
-  $("results").scrollIntoView({behavior: "smooth", block: "start"});
+  $("stage").scrollIntoView({behavior: "smooth", block: "start"});
   try {
     const res = await fetch("/api/ask", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({question: q})});
     const data = await res.json().catch(() => ({}));
@@ -407,9 +519,9 @@ async function ask(q) {
     stop(); render(q, data);
   } catch (e) {
     stop();
-    $("main").innerHTML = `<div class="qhead">${MARK}<div class="qtext">${esc(q)}</div></div><div class="err">${esc(e.message || e)}</div>`;
+    $("main").innerHTML = qhead(q) + `<div class="err">${esc(e.message || e)}</div>`;
     $("side").innerHTML = "";
-  } finally { $("b").disabled = false; renderRecent(); }
+  } finally { $("b").disabled = false; }
 }
 
 function renderRecent() {
@@ -420,19 +532,19 @@ function updateCount() { $("count").textContent = `${$("q").value.length} / 500`
 function autosize() { const t = $("q"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; }
 
 $("grid").innerHTML = EXAMPLES.map(([ic, q, sub]) => `<li><button type="button" data-q="${esc(q)}">${I(ICONS[ic])}<h3>${esc(q)}</h3>${GO}<p>${esc(sub)}</p></button></li>`).join("");
+$("chips").innerHTML = CHIPS.map(([label, i]) => `<button type="button" class="chip" data-q="${esc(EXAMPLES[i][1])}">${esc(label)}</button>`).join("");
 $("grid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ask(b.dataset.q); });
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ask(b.dataset.q); });
 $("recent").addEventListener("click", e => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); });
 $("f").addEventListener("submit", e => { e.preventDefault(); ask($("q").value); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("f").requestSubmit(); } });
 $("q").addEventListener("input", () => { updateCount(); autosize(); });
-$("home").addEventListener("click", e => { e.preventDefault(); reset(); });
+if (matchMedia("(max-width:760px)").matches) $("q").placeholder = "Ask a migration question…";
 renderRecent();
-if (window.matchMedia("(max-width:720px)").matches) $("q").placeholder = "Ask a migration question…";
 fetch("/api/health").then(r => r.json()).then(h => {
   if (h.status !== "ready") return;
   if (h.index.pages) $("s-pages").textContent = h.index.pages;
   $("s-chunks").textContent = h.chunks;
-  if (h.index.built_at) $("s-date").textContent = new Date(h.index.built_at).toLocaleDateString(undefined, {month: "short", year: "numeric"});
 }).catch(() => {});
 </script>
 </body>
