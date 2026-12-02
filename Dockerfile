@@ -12,6 +12,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY --chown=user . .
 USER user
 
+# Build the index into the image: docs are fetched at build time (not stored in the repo) and vectors
+# come from the committed cache, so no API key is needed here and cold starts are instant.
+# If Atlassian changed a section since the cache was built, the app re-embeds it on first start instead.
+RUN python -m app.ingest || echo "index will be built at startup"
+
 EXPOSE 7860
-# The index is built on first start from sources.txt (Atlassian's docs are fetched live, not stored in this repo).
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

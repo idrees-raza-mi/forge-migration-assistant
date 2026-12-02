@@ -180,13 +180,16 @@ def save_cache(cache_dir: Path, keys: list[str], vectors: np.ndarray) -> None:
     np.save(cache_dir / "vectors.npy", vectors.astype(np.float16))   # half precision: plenty for cosine search
 
 
-def embed_with_cache(provider: Provider, chunks: list[Chunk], model_tag: str, cache_dir: Path) -> tuple[np.ndarray, int]:
-    """Reuse cached vectors for unchanged sections; embed only new or edited ones."""
+def embed_with_cache(provider, chunks: list[Chunk], model_tag: str, cache_dir: Path) -> tuple[np.ndarray, int]:
+    """Reuse cached vectors for unchanged sections; embed only new or edited ones.
+    `provider` may be a zero-argument factory, so no API key is needed when everything is cached."""
     cache = load_cache(cache_dir)
     texts = [embed_input(c) for c in chunks]
     keys = [chunk_key(model_tag, t) for t in texts]
     missing = [i for i, k in enumerate(keys) if k not in cache]
     if missing:
+        if callable(provider) and not hasattr(provider, "embed"):
+            provider = provider()
         print(f"embedding {len(missing)} new/changed chunks ({len(chunks) - len(missing)} reused from cache)")
         new_vecs = provider.embed([texts[i] for i in missing])
         for i, v in zip(missing, new_vecs):
@@ -197,14 +200,18 @@ def embed_with_cache(provider: Provider, chunks: list[Chunk], model_tag: str, ca
 
 
 def run(provider: Provider | None = None) -> dict:
-    provider = provider or from_settings(settings)
     urls = read_sources()
     pages = fetch_pages(urls)
     chunks = build_chunks(pages)
     if not chunks:
         raise RuntimeError("No content extracted; the docs page layout may have changed")
-    model_tag = f"{getattr(provider, 'embed_model', 'fake')}@{getattr(provider, 'embed_dims', '')}"
-    vectors, embedded = embed_with_cache(provider, chunks, model_tag, settings.cache_dir)
+    if provider is None:
+        model_tag = f"{settings.embed_model}@{settings.embed_dims}"
+        source = lambda: from_settings(settings)      # created only if something needs embedding
+    else:
+        model_tag = f"{getattr(provider, 'embed_model', 'fake')}@{getattr(provider, 'embed_dims', '')}"
+        source = provider
+    vectors, embedded = embed_with_cache(source, chunks, model_tag, settings.cache_dir)
     save_index(chunks, vectors, model_tag, len(pages))
     summary = {"pages": len(pages), "chunks": len(chunks), "newly_embedded": embedded}
     print("index built:", summary)
