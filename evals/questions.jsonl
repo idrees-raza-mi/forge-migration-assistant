@@ -1,0 +1,22 @@
+{"q": "How do I migrate Jira issue fields to Forge without losing field data?", "expect": "migrate-jira-issue-fields"}
+{"q": "What does migratedFromConnect: true do for a custom field?", "expect": "migrate-jira-issue-fields"}
+{"q": "How do I move a Confluence macro from Connect to Forge?", "expect": "migrate-macro"}
+{"q": "How do workflow conditions, validators and post functions move to Forge?", "expect": "migrate-jira-workflow-extensions"}
+{"q": "How do I migrate Jira dashboard gadgets?", "expect": "migrate-jira-dashboard-items"}
+{"q": "How do I keep Confluence custom content when moving to Forge?", "expect": "migrate-custom-content"}
+{"q": "How does the Connect clientKey relate to Forge installations?", "expect": "migrate-connect-clientkey"}
+{"q": "Will old page module URLs from my Connect app still work?", "expect": "migrate-page-module-urls"}
+{"q": "Which Connect capabilities are not yet available in Forge?", "expect": "connect-forge-capabilities-notavailable"}
+{"q": "What is the Forge equivalent of each Connect feature?", "expect": "connect-forge-equivalences"}
+{"q": "Can a Forge app keep calling my existing Connect backend server?", "expect": "using-connect-from-forge-remote"}
+{"q": "What will site admins see when my app moves to Forge?", "expect": "what-admins-see"}
+{"q": "What changes for end users inside Jira when an app becomes Forge?", "expect": "what-users-see-in-product"}
+{"q": "How do I list my migrated app on the Atlassian Marketplace?", "expect": "listing-your-app-on-marketplace"}
+{"q": "How does app versioning differ between Connect and Forge?", "expect": "versioning-in-connect-vs-forge"}
+{"q": "What happens to private Connect apps at end of support?", "expect": "connect-end-of-support-private-apps"}
+{"q": "How do I handle permission changes during migration?", "expect": "migration-permission-tool"}
+{"q": "How do I translate an internationalized Connect app into Forge?", "expect": "moving-internationalized-connect-apps-to-forge"}
+{"q": "What is the recommended folder structure for a combined Connect and Forge app?", "expect": "suggested-directory-structure"}
+{"q": "How do I keep app user accounts when migrating?", "expect": "persist-app-accounts"}
+{"q": "What is the weather in Lahore today?", "expect": null}
+{"q": "Write me a poem about football.", "expect": null}

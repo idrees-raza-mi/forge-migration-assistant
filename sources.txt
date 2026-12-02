@@ -1,0 +1,35 @@
+# Atlassian public docs: Adopting Forge from Connect
+# One URL per line. Rebuild the index after editing: python -m app.ingest
+https://developer.atlassian.com/platform/adopting-forge-from-connect/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/adoption-status-tool/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/changelog/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-end-of-support-private-apps/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-eos-customer-messaging/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-forge-equivalences/connect-forge-capabilities-available/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-forge-equivalences/connect-forge-capabilities-notavailable/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-forge-equivalences/connect-forge-equivalences-overview/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-forge-updates/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/connect-to-forge-migration-module/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/devloop/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/extending-your-app/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/how-to-adopt/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/limitations-and-differences/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/listing-your-app-on-marketplace/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-connect-clientkey/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-custom-content/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-jira-dashboard-items/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-jira-global-project-permissions/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-jira-issue-fields/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-jira-modules/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-jira-workflow-extensions/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-macro/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migrate-page-module-urls/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/migration-permission-tool/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/moving-internationalized-connect-apps-to-forge/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/persist-app-accounts/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/suggested-directory-structure/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/terminology/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/using-connect-from-forge-remote/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/versioning-in-connect-vs-forge/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/what-admins-see/
+https://developer.atlassian.com/platform/adopting-forge-from-connect/what-users-see-in-product/
