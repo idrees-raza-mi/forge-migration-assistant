@@ -14,7 +14,7 @@ Ask questions about moving an Atlassian app from **Connect to Forge** and get an
 
 Atlassian is ending support for Connect, so hundreds of Marketplace vendors have to move their apps to Forge. The official guidance is spread across 30+ pages. This tool searches all of them and answers in one place.
 
-**Live:** _link added after deploy_ · Built with FastAPI, the OpenAI Python SDK (running Gemini through its OpenAI-compatible API), NumPy and BM25.
+**Live:** [forge-migration-assistant.vercel.app](https://forge-migration-assistant.vercel.app) · Built with FastAPI, the OpenAI Python SDK (running Gemini through its OpenAI-compatible API), NumPy and BM25.
 
 ![Answer with cited sources](docs/screenshot.png)
 
