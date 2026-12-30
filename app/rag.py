@@ -114,6 +114,25 @@ class Index:
                 break
         return hits
 
+    def keyword_search(self, query: str, k: int) -> list[Hit]:
+        """BM25 only, with no API call: the fallback when the embedding API is out of quota or down.
+        Hit.score is the BM25 score here, not a cosine."""
+        kw = self.bm25.scores(query)
+        hits: list[Hit] = []
+        seen_text: set[str] = set()
+        for i in np.argsort(-kw):
+            if kw[i] <= 0:
+                break
+            c = self.chunks[int(i)]
+            key = c["text"][:200]
+            if key in seen_text:
+                continue
+            seen_text.add(key)
+            hits.append(Hit(c, float(kw[i])))
+            if len(hits) == k:
+                break
+        return hits
+
 
 def build_user_prompt(question: str, hits: list[Hit]) -> str:
     blocks = [f"[{n}] {h.chunk['page_title']} > {h.chunk['section']}\n{h.chunk['text']}"
@@ -141,6 +160,19 @@ class Assistant:
 
     def best_cosine(self, qvec: np.ndarray) -> float:
         return float((self.index.vectors @ qvec.reshape(-1)).max())
+
+    def find(self, query: str) -> dict:
+        """Retrieval only, for the MCP tool: the visitor's own model (through AI Connect) writes the answer,
+        so this never calls the chat model. Hybrid search when one quick embedding call works; keyword search
+        when it fails, so the docs stay searchable after the free embedding quota runs out."""
+        try:
+            qvec = self.provider.embed([query], quick=True)[0]
+        except Exception:
+            hits = self.index.keyword_search(query, self.top_k)
+            return {"mode": "keyword", "hits": hits, "weak": not hits}
+        hits = self.retrieve(query, qvec)
+        best = self.best_cosine(qvec) if hits else 0.0
+        return {"mode": "hybrid", "hits": hits, "weak": best < self.min_score}
 
     def ask(self, question: str) -> dict:
         qvec = self.provider.embed([question])[0]

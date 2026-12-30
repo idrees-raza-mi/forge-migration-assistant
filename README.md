@@ -14,7 +14,7 @@ Ask questions about moving an Atlassian app from **Connect to Forge** and get an
 
 Atlassian is ending support for Connect, so hundreds of Marketplace vendors have to move their apps to Forge. The official guidance is spread across 30+ pages. This tool searches all of them and answers in one place.
 
-**Live:** [forge-migration-assistant.vercel.app](https://forge-migration-assistant.vercel.app) · Built with FastAPI, the OpenAI Python SDK (running Gemini through its OpenAI-compatible API), NumPy and BM25.
+**Live:** [forge.arcvale.app](https://forge.arcvale.app) · Built with FastAPI, the OpenAI Python SDK (running Gemini through its OpenAI-compatible API), NumPy and BM25.
 
 ![Answer with cited sources](docs/screenshot.png)
 
@@ -51,6 +51,25 @@ flowchart LR
   L --> M[Answer + citations<br/>linked to exact sections]
 ```
 
+## Ask with your own AI (MCP + AI Connect)
+
+The page has a second way to ask: a chat that answers on the visitor's own ChatGPT, Claude or Gemini account, through [TensorPass AI Connect](https://github.com/tensorpass/aiconnect). The model is the visitor's; the docs search stays on this server, exposed as an MCP tool.
+
+```mermaid
+flowchart LR
+  V[Visitor's AI<br/>ChatGPT, Claude, Gemini] <--> W[AI Wallet<br/>in the browser]
+  W <--> P[Chat on the page<br/>aiconnect-chat]
+  P -- tools/call search_forge_docs --> M[/api/mcp<br/>stateless MCP/]
+  M --> S[Hybrid search<br/>or keyword-only fallback]
+  S --> G[(Index)]
+```
+
+- **No chat-model quota.** The MCP tool only searches. The visitor's model reads the sections and writes the answer, so these answers cost this site no LLM calls.
+- **Still works when the free quota is gone.** The tool tries one quick embedding call (8 s, no retries) for hybrid search and falls back to BM25 when it fails. When the site's own Ask hits its daily cap or the provider fails, the page offers the visitor's own AI and opens the chat.
+- **Small, stateless MCP server.** [`app/mcp.py`](app/mcp.py) answers JSON-RPC over Streamable HTTP with plain JSON: `initialize`, `ping`, `tools/list` and one read-only tool. No session, a 16 KB body cap and its own per-IP limit (30/minute). It is tested with the official MCP TypeScript client that AI Connect uses.
+- **Light on the page.** The loader is under 10 KB, pinned to one release with Subresource Integrity, and fetches the chat only when the visitor reaches for it.
+- **Site key from the environment.** Set `TENSORPASS_SITE_KEY` (public, starts with `tpk_`) to turn on TensorPass's free answers and sign-in. The app also serves `tensorpass-key=<key>` at `/.well-known/tensorpass-site.txt`, the line TensorPass checks before it lists a site in Explore. Without a key, the chat works for visitors who have AI Wallet and that address returns 404.
+
 ## Engineering decisions
 
 - **Section-level deep links.** Pages are split at their `h1`/`h2`/`h3` headings, keeping each heading's anchor, so a citation opens the exact paragraph, not just the page.
@@ -69,13 +88,13 @@ pip install -r requirements.txt -r requirements-dev.txt
 cp .env.example .env                                    # add a free key from https://aistudio.google.com/apikey
 python -m app.ingest                                    # fetch docs + build index (reuses cached vectors)
 uvicorn app.main:app --reload                           # http://localhost:8000
-pytest -q                                               # 10 offline tests, no API key needed
+pytest -q                                               # 29 offline tests, no API key needed
 python -m evals.run_eval --answers                      # reproduce the results table
 ```
 
 ## Deploy
 
-- **Vercel (serverless, free Hobby plan):** import the repo and set `GEMINI_API_KEY`. Vercel detects the FastAPI app in `app/main.py` and routes every path to it (no `vercel.json` needed). On a cold start the first request fetches the docs in parallel and loads vectors from the committed cache (about 10s, 0 embedding calls), then the instance stays warm.
+- **Vercel (serverless, free Hobby plan):** import the repo and set `GEMINI_API_KEY` (and `TENSORPASS_SITE_KEY` for the AI Connect chat). With a custom domain, set `CANONICAL_HOST` to it and `REDIRECT_HOSTS` to the old `*.vercel.app` name: those requests get a 308 redirect, path and query kept, so the site key is used on one domain only. Vercel detects the FastAPI app in `app/main.py` and routes every path to it (no `vercel.json` needed). On a cold start the first request fetches the docs in parallel and loads vectors from the committed cache (about 10s, 0 embedding calls), then the instance stays warm.
 - **Any Docker host** (Cloud Run, Render, Fly.io): the [`Dockerfile`](Dockerfile) builds the index into the image at build time, with no API key needed, so containers start instantly. [`render.yaml`](render.yaml) is a ready Render blueprint.
 
 ## Project layout
@@ -85,6 +104,7 @@ app/ingest.py     fetch docs, extract sections, chunk, embed with cache
 app/rag.py        BM25 + vector hybrid search, grounded prompt, citation parsing
 app/providers.py  OpenAI-compatible provider (Gemini/OpenAI) + fake provider for tests
 app/main.py       FastAPI API, rate limiting, health check
+app/mcp.py        MCP server (docs search tool) for the AI Connect chat
 static/           single-page UI
 evals/            question set, eval script, latest results
 index/            committed embedding cache (vectors only)

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import html
 import logging
+import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -8,11 +10,12 @@ from contextlib import asynccontextmanager
 from datetime import date
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import ROOT, settings
+from .mcp import make_router
 from .providers import Provider, from_settings
 from .rag import Assistant, Index
 
@@ -22,6 +25,15 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=settings.max_question_chars)
+
+
+SITE_KEY = re.compile(r"^tpk_[A-Za-z0-9_-]{8,200}$")
+
+
+def client_ip(request: Request) -> str:
+    """X-Real-IP is the header Vercel overwrites with the visitor's address; X-Forwarded-For comes next."""
+    ip = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "").split(",")[0]
+    return ip.strip() or (request.client.host if request.client else "?")
 
 
 class RateLimiter:
@@ -94,6 +106,35 @@ def create_app(provider: Provider | None = None, index: Index | None = None) -> 
 
     app = FastAPI(title="Forge Migration Assistant", version="1.0.0", lifespan=lifespan)
     limiter = RateLimiter(settings.rate_per_minute, settings.daily_cap)
+    mcp_limiter = RateLimiter(settings.mcp_rate_per_minute, settings.mcp_daily_cap)
+
+    # The old address (the *.vercel.app name) redirects to the site's own domain, where the TensorPass key
+    # is valid and Explore can list it. 308 keeps a POST a POST. Off unless both settings are set.
+    if settings.canonical_host and settings.redirect_hosts:
+        @app.middleware("http")
+        async def to_canonical_host(request: Request, call_next):
+            host = request.headers.get("host", "").split(":")[0].lower()
+            if host in settings.redirect_hosts:
+                target = request.url.replace(scheme="https", netloc=settings.canonical_host)
+                return RedirectResponse(str(target), status_code=308)
+            return await call_next(request)
+
+    def docs_search(query: str) -> dict | None:
+        """The MCP tool's search: sections only, no chat-model call."""
+        a = assistant()
+        if a is None:
+            return None
+        found = a.find(query)
+        log.info("mcp search mode=%s hits=%d weak=%s", found["mode"], len(found["hits"]), found["weak"])
+        out = {"mode": found["mode"], "weak": found["weak"],
+               "results": [{"n": n, "title": h.chunk["page_title"], "section": h.chunk["section"],
+                            "url": h.chunk["url"], "text": h.chunk["text"]}
+                           for n, h in enumerate(found["hits"], 1)]}
+        if found["weak"]:
+            out["note"] = "No section matched strongly. The docs probably do not cover this question."
+        return out
+
+    app.include_router(make_router(docs_search, mcp_limiter, client_ip))
 
     @app.get("/api/health")
     def health():
@@ -107,8 +148,7 @@ def create_app(provider: Provider | None = None, index: Index | None = None) -> 
         a = assistant()
         if a is None:
             raise HTTPException(503, f"Assistant not ready ({state['status']})")
-        ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
-        if msg := limiter.check(ip):
+        if msg := limiter.check(client_ip(request)):
             raise HTTPException(429, msg)
         t0 = time.perf_counter()
         try:
@@ -123,9 +163,25 @@ def create_app(provider: Provider | None = None, index: Index | None = None) -> 
     static = ROOT / "static"
     app.mount("/static", StaticFiles(directory=static), name="static")
 
-    @app.get("/")
+    # The page is read once. The AI Connect chat element gets the TensorPass site key from the environment,
+    # so the same file works locally and in production, and with no key at all.
+    key = settings.tensorpass_site_key
+    if key and not SITE_KEY.match(key):
+        log.warning("TENSORPASS_SITE_KEY does not look like a tpk_ key; the chat runs without it")
+        key = ""
+    page = (static / "index.html").read_text(encoding="utf-8").replace(
+        ' site-key="__TENSORPASS_SITE_KEY__"', f' site-key="{html.escape(key)}"' if key else "")
+
+    @app.get("/", response_class=HTMLResponse)
     def home():
-        return FileResponse(static / "index.html")
+        return page
+
+    # TensorPass lists the site in Explore once the domain states its key at this address.
+    @app.get("/.well-known/tensorpass-site.txt", response_class=PlainTextResponse, include_in_schema=False)
+    def tensorpass_site():
+        if not key:
+            raise HTTPException(404, "No TensorPass site key is set")
+        return f"tensorpass-key={key}\n"
 
     return app
 

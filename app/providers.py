@@ -11,7 +11,7 @@ import numpy as np
 
 
 class Provider(Protocol):
-    def embed(self, texts: list[str]) -> np.ndarray: ...
+    def embed(self, texts: list[str], quick: bool = False) -> np.ndarray: ...
     def chat(self, system: str, user: str) -> str: ...
 
 
@@ -60,15 +60,18 @@ class OpenAICompatProvider:
             time.sleep(delay)
             delay *= 2
 
-    def embed(self, texts: list[str], batch_size: int = 90) -> np.ndarray:
-        """Free tier counts every input text as one request (100/min), so batches stay under 100."""
+    def embed(self, texts: list[str], batch_size: int = 90, quick: bool = False) -> np.ndarray:
+        """Free tier counts every input text as one request (100/min), so batches stay under 100.
+        quick=True makes one short attempt with no retries, for callers that have a fallback (the MCP search)."""
         out: list[list[float]] = []
+        client = self.client.with_options(timeout=8.0) if quick else self.client
+        tries = 1 if quick else 5
         extra = {"dimensions": self.embed_dims} if self.embed_dims else {}
         for i in range(0, len(texts), batch_size):
             batch = texts[i:i + batch_size]
             if i > 0 and len(texts) > batch_size:
                 time.sleep(61)     # stay inside the per-minute window
-            r = self._retry(lambda: self.client.embeddings.create(model=self.embed_model, input=batch, **extra))
+            r = self._retry(lambda: client.embeddings.create(model=self.embed_model, input=batch, **extra), tries)
             data = r.data
             # Gemini's OpenAI-compatible endpoint returns index=None; results then come back in input order.
             if all(d.index is not None for d in data):
@@ -111,7 +114,7 @@ class FakeProvider:
         self.reply = reply
         self.chat_calls = 0
 
-    def embed(self, texts: list[str]) -> np.ndarray:
+    def embed(self, texts: list[str], quick: bool = False) -> np.ndarray:
         m = np.zeros((len(texts), self.dim), dtype=np.float32)
         for r, t in enumerate(texts):
             for w in t.lower().split():

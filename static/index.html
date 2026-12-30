@@ -21,6 +21,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- AI Connect (TensorPass): a chat that answers on the visitor's own AI account. The loader is under 10 KB and
+     fetches the chat only when the visitor reaches for it. -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.27/dist/aiconnect-loader.js" integrity="sha384-LfBunV0NRQO9ussArpAWRGL9xLKZXHkxvSda9r4iTT7TNtZCTKFfo2euZosWCU8p" crossorigin="anonymous" defer></script>
 <style>
 /* ---------- Arcvale tokens ---------- */
 :root{
@@ -286,6 +289,16 @@ footer .wm{font-size:1.1rem}footer .wm .a{color:var(--logo)}footer .wm .v{color:
   .hero-in{padding-top:40px}[data-theme="dark"] .hero-in{padding-top:48px}
   .sub{font-size:17px}
 }
+/* AI Connect chat */
+aiconnect-chat{--aic-accent:#ff7b00;--aic-accent-ink:#111114;--aic-focus:#ff7b00}
+[data-theme="dark"] aiconnect-chat{--aic-accent:#ff8c1a;--aic-ink:#f4f4f6;--aic-muted:#9a9aa5;--aic-surface:#141418;
+  --aic-ground:#1c1c22;--aic-border:rgba(255,255,255,.1);--aic-field-edge:rgba(255,255,255,.16);--aic-backdrop:rgba(0,0,0,.6)}
+.own-ai{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--text)}
+.own-ai button{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid var(--logo);background:var(--btn-bg);color:var(--btn-ink)}
+.own-ai button:hover{filter:brightness(1.08)}
+.own-ai button:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
+.hint .own{color:inherit;background:none;border:0;padding:0;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hint .own:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
 </style>
 </head>
 <body>
@@ -319,7 +332,7 @@ footer .wm{font-size:1.1rem}footer .wm .a{color:var(--logo)}footer .wm .v{color:
           <textarea id="q" rows="1" maxlength="500" placeholder="Ask a migration question, e.g. how do I keep issue field data?" required></textarea>
           <button class="btn ask" id="b" type="submit"><span class="lbl">Ask</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         </form>
-        <div class="hint"><span><kbd>Enter</kbd> to ask &nbsp;·&nbsp; <kbd>Shift</kbd> + <kbd>Enter</kbd> new line</span><span id="count">0 / 500</span></div>
+        <div class="hint"><span><kbd>Enter</kbd> to ask &nbsp;·&nbsp; <kbd>Shift</kbd> + <kbd>Enter</kbd> new line &nbsp;·&nbsp; <button type="button" class="own" data-own-ai>Ask with your own AI</button></span><span id="count">0 / 500</span></div>
       </div>
       <div class="chips" id="chips"></div>
     </div>
@@ -515,11 +528,17 @@ async function ask(q) {
   try {
     const res = await fetch("/api/ask", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({question: q})});
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Request failed"));
+    if (!res.ok) {
+      const err = new Error(Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Request failed"));
+      err.ownAi = res.status === 429 || res.status === 502 || res.status === 503;
+      throw err;
+    }
     stop(); render(q, data);
   } catch (e) {
     stop();
-    $("main").innerHTML = qhead(q) + `<div class="err">${esc(e.message || e)}</div>`;
+    $("main").innerHTML = qhead(q) + `<div class="err">${esc(e.message || e)}${e.ownAi ? `<div class="own-ai">
+      <span>You can still ask on your own ChatGPT, Claude or Gemini account. It reads the same docs.</span>
+      <button type="button" data-own-ai data-q="${esc(q)}">Ask with your own AI</button></div>` : ""}</div>`;
     $("side").innerHTML = "";
   } finally { $("b").disabled = false; }
 }
@@ -546,6 +565,26 @@ fetch("/api/health").then(r => r.json()).then(h => {
   if (h.index.pages) $("s-pages").textContent = h.index.pages;
   $("s-chunks").textContent = h.chunks;
 }).catch(() => {});
+</script>
+<aiconnect-chat id="aic" variant="popup" mcp="/api/mcp" credit site-key="__TENSORPASS_SITE_KEY__"
+  data-elements-src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.27/dist/aiconnect-elements.js"
+  heading="Ask with your own AI"
+  intro="Cited answers from Atlassian's docs, on your own AI account."
+  placeholder="Ask a Connect-to-Forge question"
+  suggestions='["How do I migrate Jira issue fields without losing data?","Can my Forge app still call my own backend?","How does the Connect clientKey map to Forge?"]'
+  tool-labels='{"search_forge_docs": "Searching Atlassian docs"}'
+  system="You answer questions from Atlassian app developers about moving apps from Connect to Forge. Before each answer, call search_forge_docs and answer only from the sections it returns. Link the section URLs you used. When the result has weak set to true, or the sections do not answer the question, say that Atlassian's migration docs do not cover it. Keep manifest keys, module names and code in backticks. Answer in the visitor's language."></aiconnect-chat>
+<script>
+/* "Ask with your own AI": open the AI Connect chat. The loader fetches the chat when the open attribute appears. */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-own-ai]");
+  if (!b) return;
+  const chat = document.getElementById("aic");
+  if (b.dataset.q && navigator.clipboard) {
+    navigator.clipboard.writeText(b.dataset.q).then(() => toast("Question copied: paste it in the chat"), () => {});
+  }
+  chat.setAttribute("open", "");
+});
 </script>
 </body>
 </html>
